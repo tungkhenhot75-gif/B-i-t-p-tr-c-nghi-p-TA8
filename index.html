@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Unit 9 - English 8</title>
+
+<style>
+body {
+    font-family: Arial;
+    margin:0;
+    background: linear-gradient(135deg,#4facfe,#00f2fe);
+}
+.container {
+    max-width:900px;
+    margin:auto;
+    background:white;
+    padding:20px;
+    border-radius:10px;
+    margin-top:20px;
+}
+h2 { text-align:center; }
+
+input, button {
+    padding:10px;
+    margin:5px;
+    width:100%;
+    border-radius:5px;
+    border:1px solid #ccc;
+}
+
+button {
+    background:#007bff;
+    color:white;
+    cursor:pointer;
+}
+button:hover { background:#0056b3; }
+
+.question { margin:15px 0; }
+.answers label { display:block; margin:5px 0; }
+
+.correct { color:green; }
+.wrong { color:red; }
+
+table {
+    width:100%;
+    border-collapse:collapse;
+    margin-top:20px;
+}
+th, td {
+    border:1px solid #ccc;
+    padding:8px;
+    text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container" id="startScreen">
+    <h2>TRẮC NGHIỆM UNIT 9</h2>
+    <input id="name" placeholder="Nhập họ tên">
+    <input id="class" placeholder="Nhập lớp">
+    <button onclick="startQuiz()">Bắt đầu</button>
+</div>
+
+<div class="container" id="quizScreen" style="display:none">
+    <h2>Bài làm</h2>
+    <form id="quizForm"></form>
+    <button onclick="submitQuiz()">Nộp bài</button>
+</div>
+
+<div class="container" id="resultScreen" style="display:none">
+    <h2>Kết quả</h2>
+    <div id="result"></div>
+    <button onclick="location.reload()">Làm lại</button>
+    <button onclick="clearData()">Xóa bảng tổng hợp</button>
+    <div id="history"></div>
+</div>
+
+<script>
+const vocab = [
+["disaster","thảm họa"],
+["storm","bão"],
+["flood","lũ lụt"],
+["tsunami","sóng thần"],
+["tornado","lốc xoáy"],
+["earthquake","động đất"],
+["landslide","sạt lở"],
+["volcano","núi lửa"],
+["erupt","phun trào"],
+["eruption","sự phun trào"],
+["shake","rung"],
+["destroy","phá hủy"],
+["damage","thiệt hại"],
+["predict","dự đoán"],
+["warn","cảnh báo"],
+["property","tài sản"],
+["emergency","khẩn cấp"],
+["victim","nạn nhân"],
+["rescue","cứu hộ"],
+["awful","khủng khiếp"],
+["frightened","hoảng sợ"],
+["fear","sợ hãi"],
+["violent","dữ dội"],
+["slight","nhẹ"],
+["move","di chuyển"],
+["affect","ảnh hưởng"],
+["cause","gây ra"],
+["hurt","làm bị thương"],
+["missing","mất tích"],
+["suddenly","đột nhiên"],
+["fortunately","may mắn"],
+["rock","đá"],
+["mud","bùn"],
+["hide","trốn"],
+["ash","tro"],
+["layer","lớp"],
+["shelter","trú ẩn"]
+];
+
+// tạo đủ 62 câu
+let questions = [];
+for(let i=0;i<62;i++){
+    let q = vocab[Math.floor(Math.random()*vocab.length)];
+    let correct = q[1];
+
+    let options = [correct];
+    while(options.length<4){
+        let r = vocab[Math.floor(Math.random()*vocab.length)][1];
+        if(!options.includes(r)) options.push(r);
+    }
+    options.sort(()=>Math.random()-0.5);
+
+    questions.push({
+        q: "What is the meaning of '"+q[0]+"'?",
+        options: options,
+        answer: correct
+    });
+}
+
+function startQuiz(){
+    document.getElementById("startScreen").style.display="none";
+    document.getElementById("quizScreen").style.display="block";
+
+    let form = document.getElementById("quizForm");
+
+    questions.forEach((q,i)=>{
+        let div = document.createElement("div");
+        div.className="question";
+
+        let html = `<b>Câu ${i+1}: ${q.q}</b><div class='answers'>`;
+
+        q.options.forEach(opt=>{
+            html += `<label><input type="radio" name="q${i}" value="${opt}"> ${opt}</label>`;
+        });
+
+        html += "</div>";
+        div.innerHTML = html;
+        form.appendChild(div);
+    });
+}
+
+function submitQuiz(){
+    let score=0;
+    let resultHTML="";
+    
+    questions.forEach((q,i)=>{
+        let ans = document.querySelector(`input[name=q${i}]:checked`);
+        let user = ans ? ans.value : "";
+
+        if(user===q.answer){
+            score++;
+            resultHTML += `<p class='correct'>Câu ${i+1}: Đúng</p>`;
+        } else {
+            resultHTML += `<p class='wrong'>Câu ${i+1}: Sai (Đáp án: ${q.answer})</p>`;
+        }
+    });
+
+    let diem = (score/62*10).toFixed(2);
+
+    document.getElementById("quizScreen").style.display="none";
+    document.getElementById("resultScreen").style.display="block";
+
+    document.getElementById("result").innerHTML =
+        `<h3>Đúng: ${score}/62</h3>
+         <h3>Điểm: ${diem}</h3>` + resultHTML;
+
+    saveResult(score, diem);
+    loadHistory();
+}
+
+function saveResult(score, diem){
+    let data = JSON.parse(localStorage.getItem("quiz")) || [];
+
+    data.push({
+        name: document.getElementById("name").value,
+        class: document.getElementById("class").value,
+        score: score,
+        diem: diem,
+        time: new Date().toLocaleString()
+    });
+
+    localStorage.setItem("quiz", JSON.stringify(data));
+}
+
+function loadHistory(){
+    let data = JSON.parse(localStorage.getItem("quiz")) || [];
+    let html = "<h3>Bảng tổng hợp</h3><table><tr><th>STT</th><th>Tên</th><th>Lớp</th><th>Đúng</th><th>Điểm</th><th>Thời gian</th></tr>";
+
+    data.forEach((d,i)=>{
+        html += `<tr>
+        <td>${i+1}</td>
+        <td>${d.name}</td>
+        <td>${d.class}</td>
+        <td>${d.score}</td>
+        <td>${d.diem}</td>
+        <td>${d.time}</td>
+        </tr>`;
+    });
+
+    html += "</table>";
+    document.getElementById("history").innerHTML = html;
+}
+
+function clearData(){
+    localStorage.removeItem("quiz");
+    loadHistory();
+}
+</script>
+
+</body>
+</html>
